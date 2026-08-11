@@ -17,12 +17,14 @@ import {
   formatRWF,
   EligibilityResult
 } from "@/lib/loanEligibility"
+import { getBankCondition } from "@/lib/bankConditions"
 import { addSubmittedApplication } from "@/lib/notificationStore"
 
 function NarrativeFormContent() {
   const searchParams = useSearchParams()
   const urlTin = searchParams.get("tin")
   const urlAmount = searchParams.get("amount")
+  const [selectedBank, setSelectedBank] = useState("Equity Bank")
 
   const [currentStep, setCurrentStep] = useState(1)
   
@@ -45,13 +47,15 @@ function NarrativeFormContent() {
 
   // Initialization & Pre-fill
   useEffect(() => {
+    const bank = localStorage.getItem("reach_selected_bank") || "Equity Bank"
+    setSelectedBank(bank)
     const tin = urlTin || localStorage.getItem("reach_tin") || ""
     const amount = urlAmount || localStorage.getItem("reach_requested_amount") || ""
     
     if (tin) {
       const lookup = lookupBusiness(tin)
       if (lookup) {
-        const result = computeEligibility(lookup)
+        const result = computeEligibility(lookup, getBankCondition(bank))
         setEligibilityResult(result)
         setFormData(prev => ({
           ...prev,
@@ -85,6 +89,7 @@ function NarrativeFormContent() {
         businessName: formData.businessName || 'Unknown Business',
         businessTin: formData.businessTin || '',
         category: formData.businessType || 'General',
+        bankName: selectedBank,
         amountRange: formData.requestedAmount || 'Not specified',
         loanPurpose: formData.loanPurpose || '',
         repaymentPlan: formData.repaymentPlan || '',
@@ -149,7 +154,7 @@ function NarrativeFormContent() {
             <div className="space-y-2">
               <h1 className="text-3xl font-bold text-slate-900">Application Sent!</h1>
               <p className="text-slate-500">
-                Your loan application for <span className="font-bold text-slate-900">{formData.requestedAmount}</span> has been successfully submitted to the BRD review team.
+                Your loan application for <span className="font-bold text-slate-900">{formData.requestedAmount}</span> has been securely submitted to the {selectedBank} review team.
               </p>
             </div>
 
@@ -165,7 +170,7 @@ function NarrativeFormContent() {
                 </div>
                 <div className="flex items-center gap-3 text-sm text-slate-600">
                   <div className="w-1.5 h-1.5 rounded-full bg-brand-green" />
-                  Electronic Documents Uploaded
+                  RRA, RDB, and CRB data verified through secure APIs
                 </div>
                 <div className="flex items-center gap-3 text-sm text-slate-600">
                   <div className="w-1.5 h-1.5 rounded-full bg-brand-blue" />
@@ -197,7 +202,7 @@ function NarrativeFormContent() {
       
       <div className="text-center md:text-left">
         <h1 className="text-3xl font-bold tracking-tight text-slate-900 mb-2">Loan Application Form</h1>
-        <p className="text-slate-500">Provide your business details and TIN to verify your loan eligibility automatically.</p>
+        <p className="text-slate-500">Provide the final details for {selectedBank}. REACH already uses your TIN to verify eligibility automatically.</p>
       </div>
 
       <Card className="border-slate-200 shadow-xl overflow-hidden rounded-2xl relative">

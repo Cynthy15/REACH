@@ -85,8 +85,8 @@ export default function AccessManagement() {
       {/* Header */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-3xl font-bold tracking-tight text-gray-900">Access Management</h2>
-          <p className="text-gray-600 mt-1">Review and manage loan approver access requests</p>
+          <h2 className="text-3xl font-bold tracking-tight text-gray-900">Loan Manager Authorization</h2>
+          <p className="text-gray-600 mt-1">Super-admin review for bank staff who need 2FA-secured loan decision access</p>
         </div>
         <div className="flex items-center gap-3">
           <div className="px-4 py-2 bg-red-50 text-red-700 rounded-lg text-sm font-medium">
@@ -101,7 +101,7 @@ export default function AccessManagement() {
           <div className="text-center py-12 bg-white rounded-2xl border border-gray-200">
             <Users className="w-16 h-16 text-gray-300 mx-auto mb-4" />
             <h3 className="text-lg font-medium text-gray-900 mb-2">No Access Requests</h3>
-            <p className="text-gray-600">Access requests from loan approvers will appear here</p>
+            <p className="text-gray-600">Access requests from bank loan managers will appear here</p>
           </div>
         ) : (
           requests.map((request, idx) => (
@@ -148,12 +148,12 @@ export default function AccessManagement() {
                 </div>
                 <div className="flex items-center gap-2">
                   <Shield className="w-4 h-4 text-gray-400" />
-                  <span className="text-sm text-gray-600">Loan Approver Access</span>
+                  <span className="text-sm text-gray-600">2FA Loan Manager Access</span>
                 </div>
               </div>
 
               <div className="bg-gray-50 rounded-lg p-4 mb-4">
-                <h4 className="font-medium text-gray-900 mb-2">Reason for Access:</h4>
+                <h4 className="font-medium text-gray-900 mb-2">Role and lending authority:</h4>
                 <p className="text-gray-600 text-sm">{request.reason}</p>
               </div>
 
@@ -164,7 +164,7 @@ export default function AccessManagement() {
                     className="flex-1 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold py-2 px-4 rounded-lg transition-colors flex items-center justify-center gap-2"
                   >
                     <CheckCircle className="w-4 h-4" />
-                    Approve Access
+                    Authorize Access
                   </button>
                   <button
                     onClick={() => handleDeny(request.id)}
