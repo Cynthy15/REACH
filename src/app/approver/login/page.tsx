@@ -4,6 +4,7 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { FileText, Eye, EyeOff, Mail, Lock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
+import { getBankCondition } from '@/lib/bankConditions';
 
 export default function LoanApproverLogin() {
   const [email, setEmail] = useState('');
@@ -20,17 +21,19 @@ export default function LoanApproverLogin() {
     setTimeout(() => {
       setIsLoading(false);
 
-      // Store login info locally
-      const userData = {
-        email,
-        role: 'approver',
-        loginTime: new Date().toISOString()
-      };
-      localStorage.setItem('loanApproverAuth', JSON.stringify(userData));
-
       // Check if user has access granted
       const accessRequests = JSON.parse(localStorage.getItem('accessRequests') || '[]');
       const userRequest = accessRequests.find((req: any) => req.email === email);
+
+      // Store login info locally
+      const bankCondition = getBankCondition(userRequest?.businessName || 'Equity Bank');
+      const userData = {
+        email,
+        role: 'approver',
+        bankName: bankCondition.bankName,
+        loginTime: new Date().toISOString()
+      };
+      localStorage.setItem('loanApproverAuth', JSON.stringify(userData));
 
       if (userRequest && userRequest.status === 'granted') {
         router.push('/approver/dashboard');
