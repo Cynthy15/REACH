@@ -18,6 +18,7 @@ interface Application {
   fullName: string;
   email: string;
   businessName: string;
+  bankName: string;
   category: string;
   amountRange: string;
   status: 'pending' | 'approved' | 'rejected';
@@ -53,8 +54,9 @@ const buildMockApplications = (): Application[] =>
     return {
       id: rdb.Business_ID,
       fullName: rdb.Owner_Name,
-      email: rdb.Email,
+      email: `${rdb.Owner_Name.toLowerCase().replace(/[^a-z0-9]+/g, '.').replace(/(^\.|\.$)/g, '')}@business.rw`,
       businessName: rdb.Business_Name,
+      bankName: ['Equity Bank', 'BPR', 'Unguka MFI'][Number(rdb.Business_ID.slice(-1)) % 3],
       category: rdb.Business_Field,
       amountRange,
       status: crb ? (mapLoanStatus(crb.Loan_Status) as Application['status']) : 'pending',
@@ -70,6 +72,7 @@ const fromStore = (sa: SubmittedApplication): Application => ({
   fullName: sa.fullName,
   email: sa.email,
   businessName: sa.businessName,
+  bankName: sa.bankName || 'Equity Bank',
   category: sa.category,
   amountRange: sa.amountRange,
   status: sa.status,
@@ -89,7 +92,7 @@ export const ReviewsView: React.FC<{ theme: 'light' | 'dark' | 'system' }> = ({ 
   const [unreadCount, setUnreadCount] = useState(0);
   const [showNotifications, setShowNotifications] = useState(false);
 
-  const fixedApprovalMessage = 'Congratulations! Your loan application has been approved. Please check your dashboard for the next steps and submit any remaining documentation.';
+  const fixedApprovalMessage = 'Congratulations! Your loan application has been approved. Please check your dashboard for repayment setup, bank account confirmation, and next steps.';
 
   // Load applications from store + mock data
   const loadApplications = useCallback(() => {
@@ -203,7 +206,7 @@ export const ReviewsView: React.FC<{ theme: 'light' | 'dark' | 'system' }> = ({ 
                 <p className="font-bold text-sm">
                   {unreadCount} new application{unreadCount > 1 ? 's' : ''} submitted!
                 </p>
-                <p className="text-emerald-100 text-xs">New loan applications are waiting for your review.</p>
+                <p className="text-emerald-100 text-xs">Verified, pre-scored loan applications are waiting for bank review.</p>
               </div>
             </div>
             <div className="flex items-center gap-2">
@@ -313,9 +316,10 @@ export const ReviewsView: React.FC<{ theme: 'light' | 'dark' | 'system' }> = ({ 
                     <div>
                       <h4 className="font-bold text-emerald-950 dark:text-emerald-50 group-hover:text-emerald-600 transition-colors">{app.fullName}</h4>
                       <p className="text-xs text-zinc-500 flex items-center gap-1 mt-0.5">
-                        <span className="font-semibold text-emerald-700/70">{app.businessName}</span> • {app.id}
+                        <span className="font-semibold text-emerald-700/70">{app.businessName}</span> - {app.bankName} - {app.id}
                       </p>
                       <p className="text-[11px] text-zinc-400 mt-1">{app.email}</p>
+                      <p className="text-[11px] font-semibold text-emerald-600 mt-1">Selected bank: {app.bankName}</p>
                     </div>
                   </div>
                   <div className="flex items-center gap-6">
@@ -366,7 +370,7 @@ export const ReviewsView: React.FC<{ theme: 'light' | 'dark' | 'system' }> = ({ 
             <div>
               <p className="text-xs uppercase tracking-widest text-zinc-400">Application Detail</p>
               <h2 className="text-3xl font-bold text-emerald-950 dark:text-white">{fullDetailsApp.businessName}</h2>
-              <p className="text-sm text-zinc-500 mt-2">{fullDetailsApp.fullName} • {fullDetailsApp.email}</p>
+              <p className="text-sm text-zinc-500 mt-2">{fullDetailsApp.fullName} - {fullDetailsApp.email} - {fullDetailsApp.bankName}</p>
             </div>
             <button
               onClick={closeFullDetails}
@@ -376,7 +380,7 @@ export const ReviewsView: React.FC<{ theme: 'light' | 'dark' | 'system' }> = ({ 
             </button>
           </div>
 
-          <div className="grid gap-6 lg:grid-cols-3 mb-8">
+          <div className="grid gap-6 lg:grid-cols-4 mb-8">
             <div className="rounded-3xl border border-emerald-100 dark:border-zinc-800 p-6 bg-emerald-50 dark:bg-zinc-950/50">
               <p className="text-xs uppercase tracking-widest text-emerald-600 mb-2">Status</p>
               <p className={`text-xl font-bold ${fullDetailsApp.status === 'approved' ? 'text-emerald-700' : fullDetailsApp.status === 'rejected' ? 'text-rose-600' : 'text-amber-700'}`}>{fullDetailsApp.status}</p>
@@ -389,11 +393,16 @@ export const ReviewsView: React.FC<{ theme: 'light' | 'dark' | 'system' }> = ({ 
               <p className="text-xs uppercase tracking-widest text-zinc-500 mb-2">Amount Range</p>
               <p className="font-bold text-emerald-950 dark:text-white">{fullDetailsApp.amountRange}</p>
             </div>
+            <div className="rounded-3xl border border-emerald-100 dark:border-zinc-800 p-6 bg-white dark:bg-zinc-900">
+              <p className="text-xs uppercase tracking-widest text-zinc-500 mb-2">Selected Bank</p>
+              <p className="font-bold text-emerald-950 dark:text-white">{fullDetailsApp.bankName}</p>
+            </div>
           </div>
 
           <div className="rounded-[2rem] bg-emerald-50 dark:bg-zinc-950/50 border border-emerald-100 dark:border-zinc-800 p-8 mb-8">
             <h3 className="font-bold text-xl text-emerald-950 dark:text-white mb-4">Application Reason</h3>
             <p className="text-zinc-700 dark:text-zinc-300 leading-relaxed">{fullDetailsApp.reason}</p>
+            <p className="mt-4 text-sm font-semibold text-emerald-700">RRA, RDB, and CRB records are pre-verified by REACH before this review.</p>
           </div>
 
           <div className="grid gap-4 lg:grid-cols-2">

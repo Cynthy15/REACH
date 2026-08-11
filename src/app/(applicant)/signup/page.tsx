@@ -30,16 +30,16 @@ export default function SignUpPage() {
             </div>
             <h1 className="mt-8 text-4xl font-bold tracking-tight text-slate-900">Register for your loan dashboard</h1>
             <p className="mt-4 text-base leading-7 text-slate-600">
-              We only ask for the necessary business and contact information so you can apply quickly and securely.
+              Create your REACH profile with the exact identifiers used across RRA, RDB, and CRB. No physical documents are needed at signup.
             </p>
             <div className="mt-10 grid gap-4 sm:grid-cols-2">
               <div className="rounded-3xl border border-emerald-100 bg-emerald-50 p-5">
                 <p className="text-sm font-semibold text-slate-900">Business ready</p>
-                <p className="mt-2 text-sm text-slate-600">Register with the details used for your RDB account.</p>
+                <p className="mt-2 text-sm text-slate-600">Register with your Name, TIN, NID, email, and password.</p>
               </div>
               <div className="rounded-3xl border border-emerald-100 bg-emerald-50 p-5">
                 <p className="text-sm font-semibold text-slate-900">Application support</p>
-                <p className="mt-2 text-sm text-slate-600">Your dashboard will show every step after signup.</p>
+                <p className="mt-2 text-sm text-slate-600">Your dashboard will show bank choice, scoring, and loan status.</p>
               </div>
             </div>
           </div>
@@ -57,9 +57,15 @@ export default function SignUpPage() {
                 <Label htmlFor="email" className="text-emerald-100">Contact Email</Label>
                 <Input id="email" type="email" placeholder="hello@business.rw" className="h-11 border-slate-200 focus-visible:ring-emerald-400" required />
               </div>
-              <div className="space-y-2">
-                <Label htmlFor="phone" className="text-emerald-100">Phone Number</Label>
-                <Input id="phone" type="tel" placeholder="+250 788 123 456" className="h-11 border-slate-200 focus-visible:ring-emerald-400" required />
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <Label htmlFor="tin" className="text-emerald-100">TIN</Label>
+                  <Input id="tin" placeholder="RW-TIN-000001" className="h-11 border-slate-200 focus-visible:ring-emerald-400 uppercase" required />
+                </div>
+                <div className="space-y-2">
+                  <Label htmlFor="nid" className="text-emerald-100">National ID (NID)</Label>
+                  <Input id="nid" placeholder="1199 0000 0000 0000" className="h-11 border-slate-200 focus-visible:ring-emerald-400" required />
+                </div>
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
                 <div className="space-y-2">
@@ -80,7 +86,7 @@ export default function SignUpPage() {
                 <ClipboardCheck className="w-3.5 h-3.5" />
                 Required information
               </div>
-              <p className="mt-1.5 text-slate-100/90">Full name, phone, email, and a secure password are required to open your REACH account.</p>
+              <p className="mt-1.5 text-slate-100/90">Name, TIN, NID, email, and a secure password are enough to open your REACH account. Verification happens through secure government and credit APIs.</p>
             </div>
           </div>
         </div>

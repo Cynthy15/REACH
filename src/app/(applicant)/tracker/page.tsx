@@ -40,27 +40,27 @@ const getApplicationSteps = (status: SubmittedApplication['status']): Applicatio
     },
     {
       title: 'Verification',
-      description: 'RDB and RRA records are being verified.',
+      description: 'RRA, RDB, and CRB records are verified through secure APIs.',
       completed: true,
       date: 'Completed',
     },
     {
       title: 'Risk Assessment',
-      description: 'Credit model is calculating your eligibility.',
+      description: 'REACH calculates risk score, eligibility, and borrowing limit.',
       completed: !isPending,
       active: isPending,
       date: isPending ? 'In Progress' : 'Completed',
     },
     {
       title: 'Loan Approval Review',
-      description: 'A loan approver is reviewing the application.',
+      description: 'The selected bank loan manager reviews the pre-scored package.',
       completed: isApproved || isRejected,
       active: isPending,
       date: isPending ? 'Pending' : 'Completed',
     },
     {
       title: 'Final Decision',
-      description: 'You receive the final decision and feedback.',
+      description: 'You receive approval or decline feedback with a reason within 24 hours.',
       completed: isApproved || isRejected,
       active: isApproved || isRejected,
       date: isApproved || isRejected ? 'Done' : 'Pending',
@@ -136,7 +136,7 @@ export default function RealTimeTracker() {
       <div className="flex flex-col md:flex-row justify-between items-start md:items-end gap-4 border-b border-slate-200 pb-6">
         <div>
           <h1 className="text-3xl tracking-tight font-bold text-slate-900 mb-2">Application Tracker</h1>
-          <p className="text-slate-500">Track your loan application progress live and view the approver feedback.</p>
+          <p className="text-slate-500">Track your selected bank, loan amount, decision status, and repayment progress live.</p>
         </div>
         <div className="text-right">
           <p className="text-sm text-slate-500 font-medium">Last update</p>
@@ -171,6 +171,30 @@ export default function RealTimeTracker() {
           <CardContent className="p-6">
             <p className="text-sm font-medium text-slate-500">Last Action</p>
             <p className="text-lg font-bold text-slate-900 mt-3">{application?.status === 'approved' ? 'Approved' : application?.status === 'rejected' ? 'Rejected' : 'In progress'}</p>
+          </CardContent>
+        </Card>
+      </motion.div>
+
+      <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <Card className="border-slate-100 shadow-sm">
+          <CardContent className="p-6">
+            <p className="text-sm font-medium text-slate-500">Selected Bank Profile</p>
+            <p className="text-lg font-bold text-slate-900 mt-3">{application?.bankName ?? 'Choose bank during configuration'}</p>
+            <p className="text-sm text-slate-500 mt-2">You can hold multiple bank profiles in REACH and track each request separately.</p>
+          </CardContent>
+        </Card>
+        <Card className="border-slate-100 shadow-sm">
+          <CardContent className="p-6">
+            <p className="text-sm font-medium text-slate-500">Loan Amount</p>
+            <p className="text-lg font-bold text-slate-900 mt-3">{application?.amountRange ?? 'Not submitted yet'}</p>
+            <p className="text-sm text-slate-500 mt-2">The bank applies its own lending conditions to this amount.</p>
+          </CardContent>
+        </Card>
+        <Card className="border-slate-100 shadow-sm">
+          <CardContent className="p-6">
+            <p className="text-sm font-medium text-slate-500">Repayment Progress</p>
+            <p className="text-lg font-bold text-slate-900 mt-3">{application?.status === 'approved' ? '0% started' : 'Available after approval'}</p>
+            <p className="text-sm text-slate-500 mt-2">Approved loans show amount, repayments made, and outstanding balance.</p>
           </CardContent>
         </Card>
       </motion.div>
