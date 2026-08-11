@@ -124,6 +124,7 @@ export default function AdminDashboard() {
   const [systemLogs, setSystemLogs] = useState<SystemLogEntry[]>([]);
   const [backupHistory, setBackupHistory] = useState<BackupEntry[]>([]);
   const [alerts, setAlerts] = useState<AlertItem[]>([]);
+  const [accessRequests, setAccessRequests] = useState<any[]>([]);
 
   useEffect(() => {
     // Check authentication
@@ -144,10 +145,11 @@ export default function AdminDashboard() {
     // Load alerts
     const savedAlerts = localStorage.getItem('adminAlerts');
     setAlerts(savedAlerts ? JSON.parse(savedAlerts) : []);
+
+    // Load access requests
+    setAccessRequests(JSON.parse(localStorage.getItem('accessRequests') || '[]'));
   }, [router]);
 
-  // Load access requests
-  const accessRequests = JSON.parse(localStorage.getItem('accessRequests') || '[]');
   const pendingAccessRequests = accessRequests.filter((r: any) => r.status === 'pending').length;
   const totalAccessRequests = accessRequests.length;
 
