@@ -20,7 +20,7 @@ import { useTheme as useThemeHook } from '../../hooks/useTheme';
 
 interface SettingsViewProps {
   theme?: 'light' | 'dark' | 'system';
-  setTheme?: (theme: 'light' | 'dark' | 'system') => void;
+  setTheme?: React.Dispatch<React.SetStateAction<'light' | 'dark' | 'system'>>;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({ theme: propTheme, setTheme: propSetTheme }) => {

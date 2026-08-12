@@ -18,13 +18,11 @@ import { Input } from "@/components/ui/input"
 import { Label } from "@/components/ui/label"
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { lookupBusiness } from "@/lib/loanEligibility"
-import { PARTNER_BANKS } from "@/lib/bankConditions"
 
 export default function VerifyTinPage() {
   const router = useRouter()
   const [tin, setTin] = useState("")
   const [ownerName, setOwnerName] = useState("")
-  const [selectedBank, setSelectedBank] = useState<string>(PARTNER_BANKS[0])
   const [isVerifying, setIsVerifying] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [success, setSuccess] = useState(false)
@@ -51,7 +49,6 @@ export default function VerifyTinPage() {
         setIsVerifying(false)
       } else {
         localStorage.setItem("reach_tin", tin)
-        localStorage.setItem("reach_selected_bank", selectedBank)
         setSuccess(true)
         setTimeout(() => {
           router.push(`/dashboard?tin=${tin}`)
@@ -76,31 +73,11 @@ export default function VerifyTinPage() {
               </div>
               <CardTitle className="text-3xl font-bold text-slate-900">Business Verification</CardTitle>
               <CardDescription className="text-slate-500 mt-2">
-                Choose your bank first, then enter your Rwanda Business TIN to link your RDB, RRA, and CRB records before eligibility is shown.
+                Enter your Rwanda Business TIN to link your RDB, RRA, and CRB records before continuing to the dashboard.
               </CardDescription>
             </CardHeader>
             <CardContent className="p-8 pt-4">
               <form onSubmit={handleVerify} className="space-y-6">
-                <div className="space-y-2">
-                  <Label htmlFor="bank" className="text-slate-700 font-semibold flex items-center gap-2">
-                    <Building2 className="w-4 h-4 text-emerald-600" />
-                    Choose Partner Bank
-                  </Label>
-                  <select
-                    id="bank"
-                    value={selectedBank}
-                    onChange={(e) => setSelectedBank(e.target.value)}
-                    disabled={isVerifying || success}
-                    className="h-14 w-full rounded-2xl border border-slate-200 bg-white px-4 text-base font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-                    required
-                  >
-                    {PARTNER_BANKS.map((bank) => (
-                      <option key={bank} value={bank}>{bank}</option>
-                    ))}
-                  </select>
-                  <p className="text-xs text-slate-400">The bank you choose applies its own interest rate, minimum income, and minimum tax-paid rules.</p>
-                </div>
-
                 <div className="space-y-2">
                   <Label htmlFor="tin" className="text-slate-700 font-semibold flex items-center gap-2">
                     <Building2 className="w-4 h-4 text-emerald-600" />

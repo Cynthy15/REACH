@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { motion } from 'framer-motion';
-import { ShieldCheck, Sparkles, Clock, UserPlus } from 'lucide-react';
+import { ArrowRight, ShieldCheck, Sparkles, Clock, UserPlus } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Navbar } from '@/components/navbar';
 
@@ -14,7 +15,7 @@ export default function RootPage() {
   const [authRole, setAuthRole] = useState<UserRole | null>(null);
   const [authEmail, setAuthEmail] = useState<string | null>(null);
 
-  const loadAuthState = () => {
+  useEffect(() => {
     const applicantAuth = localStorage.getItem('applicantAuth');
     const approverAuth = localStorage.getItem('loanApproverAuth');
     const adminAuth = localStorage.getItem('systemAdminAuth');
@@ -40,22 +41,7 @@ export default function RootPage() {
       const userData = JSON.parse(adminAuth);
       setAuthRole('admin');
       setAuthEmail(userData.email);
-      return;
     }
-
-    setAuthRole(null);
-    setAuthEmail(null);
-  };
-
-  useEffect(() => {
-    loadAuthState();
-    window.addEventListener('reach-auth-change', loadAuthState);
-    window.addEventListener('storage', loadAuthState);
-
-    return () => {
-      window.removeEventListener('reach-auth-change', loadAuthState);
-      window.removeEventListener('storage', loadAuthState);
-    };
   }, []);
 
   const handleResume = () => {
@@ -81,7 +67,6 @@ export default function RootPage() {
     localStorage.removeItem('systemAdminAuth');
     setAuthRole(null);
     setAuthEmail(null);
-    window.dispatchEvent(new Event('reach-auth-change'));
   };
 
   return (
@@ -97,17 +82,34 @@ export default function RootPage() {
           >
             <div className="inline-flex items-center gap-2 rounded-full bg-emerald-100 px-4 py-2 text-sm font-semibold text-emerald-800 mb-6">
               <ShieldCheck className="w-4 h-4" />
-              Rapid & Ease Access to the Credit Hub
+              Secure, fast loan applications for Rwandan businesses
             </div>
             <h1 className="text-4xl sm:text-5xl font-bold tracking-tight text-slate-900 mb-6">
-              Government-verified loan applications for Rwandan entrepreneurs.
+              Start with REACH, then sign in to apply for the loan you need.
             </h1>
             <p className="text-lg leading-8 text-slate-600 mb-8">
-              REACH replaces paper-based loan applications with a secure API bridge between RRA, RDB, CRB, and partner banks, reducing loan decisions from weeks to under 24 hours.
+              Build your business with confidence. Sign up quickly, sign in securely, and continue to your dashboard where your loan eligibility, tracker, and next steps are all in one place.
             </p>
 
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:gap-4">
+              <Link href="/signin" className="w-full sm:w-auto">
+                <Button className="w-full bg-emerald-600 text-white hover:bg-emerald-700 h-14 px-8">
+                  Sign In
+                </Button>
+              </Link>
+              <Link href="/signup" className="w-full sm:w-auto">
+                <Button variant="outline" className="w-full border-emerald-600 text-emerald-600 hover:bg-emerald-50 h-14 px-8">
+                  Sign Up
+                </Button>
+              </Link>
+              <Link href="/signin" className="w-full sm:w-auto">
+                <Button className="w-full bg-emerald-600 text-white hover:bg-emerald-700 h-14 px-8 flex items-center justify-center gap-2">
+                  Apply for a Loan <ArrowRight className="w-4 h-4" />
+                </Button>
+              </Link>
+            </div>
             {authRole && (
-              <div className="mt-8 p-6 rounded-3xl border border-emerald-200 bg-emerald-50 text-emerald-900">
+              <div className="mt-6 p-6 rounded-3xl border border-emerald-200 bg-emerald-50 text-emerald-900">
                 <p className="text-sm font-semibold">Signed in as {authEmail}</p>
                 <p className="text-sm text-emerald-700/80 mt-1">
                   You are recognized as an {authRole}. Use resume to continue where you left off.
@@ -125,9 +127,9 @@ export default function RootPage() {
 
             <div className="mt-10 grid gap-4 sm:grid-cols-3">
               {[
-                { title: 'Zero paperwork', description: 'Register with your Name, TIN, NID, email, and password.' },
-                { title: 'Verified data', description: 'RRA, RDB, and CRB records are pulled through secure APIs.' },
-                { title: 'Multi-bank access', description: 'Choose Equity Bank, BPR, or Unguka MFI before eligibility is shown.' },
+                { title: 'Quick onboarding', description: 'Just the information we need to get you started.' },
+                { title: 'Verified data', description: 'Your account connects your RDB and RRA information securely.' },
+                { title: 'Track progress', description: 'Real-time updates on your application status and next steps.' },
               ].map((item, idx) => (
                 <div key={idx} className="flex gap-3">
                   <Sparkles className="w-5 h-5 text-emerald-600 flex-shrink-0 mt-1" />
@@ -149,9 +151,9 @@ export default function RootPage() {
             <div className="bg-white rounded-2xl p-8 shadow-xl">
               <div className="space-y-6">
                 {[
-                  { icon: Clock, label: 'Step 1', title: 'Create Account', desc: 'Use Name, TIN, NID, email, and password' },
-                  { icon: UserPlus, label: 'Step 2', title: 'Choose Bank', desc: 'Each bank applies its own conditions' },
-                  { icon: ShieldCheck, label: 'Step 3', title: 'Auto Score', desc: 'Tax compliance becomes your credit signal' },
+                  { icon: Clock, label: 'Step 1', title: 'Create Account', desc: 'Sign up with your email' },
+                  { icon: UserPlus, label: 'Step 2', title: 'Verify Business', desc: 'Link your RDB/TIN' },
+                  { icon: ShieldCheck, label: 'Step 3', title: 'Apply', desc: 'Complete your application' },
                 ].map((step, idx) => (
                   <div key={idx} className="flex gap-4">
                     <div className="flex flex-col items-center">
@@ -171,7 +173,7 @@ export default function RootPage() {
 
               <div className="mt-8 p-4 bg-emerald-50 rounded-xl border border-emerald-200">
                 <p className="text-sm text-slate-600">
-                  <span className="font-semibold text-emerald-700">Secure workflow:</span> Bank loan managers use 2FA and must be authorized by a system super admin before reviewing verified, pre-scored applications.
+                  <span className="font-semibold text-emerald-700">Unified Sign-In:</span> All users (applicants, loan approvers, and admins) use the same sign-in portal and are directed to their respective dashboards.
                 </p>
               </div>
             </div>

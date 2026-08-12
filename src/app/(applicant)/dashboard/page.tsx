@@ -24,11 +24,9 @@ import {
   lookupBusiness, 
   computeEligibility, 
   formatRWF,
-  estimateAnnualTaxPaid,
   EligibilityResult,
   BusinessLookup
 } from "@/lib/loanEligibility"
-import { getBankCondition, type BankCondition } from "@/lib/bankConditions"
 
 function EligibilityDashboardContent() {
   const searchParams = useSearchParams()
@@ -36,25 +34,15 @@ function EligibilityDashboardContent() {
   
   const [data, setData] = useState<BusinessLookup | null>(null)
   const [eligibility, setEligibility] = useState<EligibilityResult | null>(null)
-  const [bankCondition, setBankCondition] = useState<BankCondition | null>(null)
   const [isLoading, setIsLoading] = useState(true)
 
   useEffect(() => {
-    const selectedBank = localStorage.getItem("reach_selected_bank")
-    if (!selectedBank) {
-      window.location.href = "/verify-tin"
-      return
-    }
-
-    const condition = getBankCondition(selectedBank)
-    setBankCondition(condition)
-
     if (tin) {
       setIsLoading(true)
       const lookup = lookupBusiness(tin)
       if (lookup) {
         setData(lookup)
-        setEligibility(computeEligibility(lookup, condition))
+        setEligibility(computeEligibility(lookup))
       }
       setIsLoading(false)
     } else {
@@ -86,7 +74,7 @@ function EligibilityDashboardContent() {
     )
   }
 
-  if (!tin || !data || !eligibility || !bankCondition) {
+  if (!tin || !data || !eligibility) {
     return (
       <div className="flex-1 w-full p-4 md:p-8 lg:p-12 mb-20 max-w-4xl mx-auto">
         <Card className="border-dashed border-2 border-slate-200 bg-background/50 p-12 flex flex-col items-center text-center">
@@ -168,7 +156,7 @@ function EligibilityDashboardContent() {
                 </Badge>
               </div>
               <CardDescription className="text-base text-slate-500">
-                {eligibility.reasons[0]} Internal REACH score: {eligibility.riskScore}/100. Bank: {bankCondition.bankName}.
+                {eligibility.reasons[0]}
               </CardDescription>
             </CardHeader>
             <CardContent>
@@ -199,12 +187,8 @@ function EligibilityDashboardContent() {
                 
                 <div className="grid grid-cols-2 gap-4">
                   <div className="bg-background p-4 rounded-xl border border-slate-100">
-                    <p className="text-xs text-slate-500 font-medium mb-1 uppercase tracking-wider">Monthly Income</p>
+                    <p className="text-xs text-slate-500 font-medium mb-1 uppercase tracking-wider">Monthly Revenue</p>
                     <p className="text-lg font-bold text-slate-800">{formatRWF(data.rra.Monthly_Income)}</p>
-                  </div>
-                  <div className="bg-background p-4 rounded-xl border border-slate-100">
-                    <p className="text-xs text-slate-500 font-medium mb-1 uppercase tracking-wider">Tax Paid</p>
-                    <p className="text-lg font-bold text-slate-800">{formatRWF(estimateAnnualTaxPaid(data.rra.Annual_Income, data.rra.Tax_Compliance_Status))}</p>
                   </div>
                   <div className="bg-background p-4 rounded-xl border border-slate-100">
                     <p className="text-xs text-slate-500 font-medium mb-1 uppercase tracking-wider">Tax Status</p>
@@ -236,11 +220,11 @@ function EligibilityDashboardContent() {
               <div className="space-y-4">
                 <div className="flex items-center gap-3 text-sm text-slate-600 font-medium">
                   <Clock className="w-4 h-4 text-brand-blue" />
-                  <span>{bankCondition.interestRate}% annual interest from {bankCondition.bankName}</span>
+                  <span>Estimated decision in 24 hours</span>
                 </div>
                 <div className="flex items-center gap-3 text-sm text-slate-600 font-medium">
                   <ShieldCheck className="w-4 h-4 text-brand-success" />
-                  <span>Verified via RRA, RDB & CRB</span>
+                  <span>Verified via RRA & RDB</span>
                 </div>
               </div>
             </CardContent>
@@ -258,28 +242,34 @@ function EligibilityDashboardContent() {
 
           <Card className="border-slate-200 shadow-sm rounded-2xl">
             <CardHeader className="pb-3">
-              <CardTitle className="text-base text-slate-800">Bank Conditions</CardTitle>
+              <CardTitle className="text-base text-slate-800">Verification Integrity</CardTitle>
             </CardHeader>
             <CardContent className="space-y-4">
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="w-5 h-5 text-brand-success mt-0.5" />
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">Minimum Monthly Income</p>
-                  <p className="text-xs text-slate-500">{formatRWF(bankCondition.minMonthlyIncome)}</p>
+                  <p className="text-sm font-semibold text-slate-900">RRA Metadata</p>
+                  <p className="text-xs text-slate-500">Tax Category: {data.rra.Tax_Category}</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
                 <CheckCircle2 className="w-5 h-5 text-brand-success mt-0.5" />
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">Minimum Annual Tax Paid</p>
-                  <p className="text-xs text-slate-500">{formatRWF(bankCondition.minAnnualTaxPaid)}</p>
+                  <p className="text-sm font-semibold text-slate-900">RDB Registration</p>
+                  <p className="text-xs text-slate-500">Authenticated via API</p>
                 </div>
               </div>
               <div className="flex items-start gap-3">
-                <CheckCircle2 className="w-5 h-5 text-brand-success mt-0.5" />
+                {data.crb ? (
+                  <CheckCircle2 className="w-5 h-5 text-brand-success mt-0.5" />
+                ) : (
+                  <AlertCircle className="w-5 h-5 text-brand-warning mt-0.5" />
+                )}
                 <div>
-                  <p className="text-sm font-semibold text-slate-900">Interest Rate</p>
-                  <p className="text-xs text-slate-500">{bankCondition.interestRate}% per year</p>
+                  <p className="text-sm font-semibold text-slate-900">CRB Credit History</p>
+                  <p className="text-xs text-slate-500">
+                    {data.crb ? `Score: ${data.crb.Credit_Score}` : "No history found"}
+                  </p>
                 </div>
               </div>
             </CardContent>

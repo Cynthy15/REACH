@@ -93,7 +93,7 @@ export const LoginView: React.FC = () => {
           </div>
 
           <p className="mt-12 text-center text-xs text-zinc-400">
-            By signing in, you agree to REACH&apos;s <span className="underline underline-offset-4 cursor-pointer">Terms of Service</span> and <span className="underline underline-offset-4 cursor-pointer">Privacy Policy</span>.
+            By signing in, you agree to REACH's <span className="underline underline-offset-4 cursor-pointer">Terms of Service</span> and <span className="underline underline-offset-4 cursor-pointer">Privacy Policy</span>.
           </p>
         </motion.div>
       </div>

@@ -4,11 +4,10 @@ import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { FileText, User, Building, Hash, Send, CheckCircle, Clock } from 'lucide-react';
 import { useRouter } from 'next/navigation';
-import { PARTNER_BANKS } from '@/lib/bankConditions';
 
 export default function RequestAccess() {
   const [fullName, setFullName] = useState('');
-  const [businessName, setBusinessName] = useState<string>(PARTNER_BANKS[0]);
+  const [businessName, setBusinessName] = useState('');
   const [tinNumber, setTinNumber] = useState('');
   const [reason, setReason] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -85,14 +84,14 @@ export default function RequestAccess() {
             </div>
             <h1 className="text-2xl font-bold text-gray-900 mb-4">Access Request Submitted</h1>
             <p className="text-gray-600 mb-6">
-              Your request for loan manager access has been submitted. A system super admin must authorize you before you can review applications, and 2FA will be required at sign-in.
+              Your request for loan approver access has been submitted. Please wait for system administrator approval.
             </p>
             <div className="space-y-4">
               <div className="bg-gray-50 rounded-lg p-4 text-left">
                 <h3 className="font-semibold text-gray-900 mb-2">Request Details:</h3>
                 <p className="text-sm text-gray-600"><strong>Name:</strong> {fullName}</p>
-                <p className="text-sm text-gray-600"><strong>Bank:</strong> {businessName}</p>
-                <p className="text-sm text-gray-600"><strong>Staff ID:</strong> {tinNumber}</p>
+                <p className="text-sm text-gray-600"><strong>Business:</strong> {businessName}</p>
+                <p className="text-sm text-gray-600"><strong>TIN:</strong> {tinNumber}</p>
               </div>
               <button
                 onClick={() => router.push('/approver/login')}
@@ -121,8 +120,8 @@ export default function RequestAccess() {
             <div className="inline-flex items-center justify-center w-16 h-16 bg-emerald-100 rounded-full mb-4">
               <FileText className="w-8 h-8 text-emerald-600" />
             </div>
-            <h1 className="text-2xl font-bold text-gray-900 mb-2">Request Loan Manager Access</h1>
-            <p className="text-gray-600">Submit your bank staff details for super-admin authorization and 2FA setup</p>
+            <h1 className="text-2xl font-bold text-gray-900 mb-2">Request Access</h1>
+            <p className="text-gray-600">Submit your information to request loan approver access</p>
           </div>
 
           {/* Request Form */}
@@ -146,26 +145,24 @@ export default function RequestAccess() {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Partner Bank
+                Business Name
               </label>
               <div className="relative">
                 <Building className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
-                <select
+                <input
+                  type="text"
                   value={businessName}
                   onChange={(e) => setBusinessName(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
+                  placeholder="Enter your business name"
                   required
-                >
-                  {PARTNER_BANKS.map((bank) => (
-                    <option key={bank} value={bank}>{bank}</option>
-                  ))}
-                </select>
+                />
               </div>
             </div>
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Staff ID
+                TIN Number
               </label>
               <div className="relative">
                 <Hash className="absolute left-3 top-1/2 transform -translate-y-1/2 w-5 h-5 text-gray-400" />
@@ -174,7 +171,7 @@ export default function RequestAccess() {
                   value={tinNumber}
                   onChange={(e) => setTinNumber(e.target.value)}
                   className="w-full pl-10 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors"
-                  placeholder="Enter your internal bank staff ID"
+                  placeholder="Enter your TIN number"
                   required
                 />
               </div>
@@ -182,13 +179,13 @@ export default function RequestAccess() {
 
             <div>
               <label className="block text-sm font-medium text-gray-700 mb-2">
-                Role and lending authority
+                Reason for Access
               </label>
               <textarea
                 value={reason}
                 onChange={(e) => setReason(e.target.value)}
                 className="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-emerald-500 focus:border-emerald-500 transition-colors resize-none"
-                placeholder="Example: SME loan manager authorized to approve or decline verified REACH applications"
+                placeholder="Please explain why you need loan approver access"
                 rows={4}
                 required
               />

@@ -1,6 +1,6 @@
 "use client"
 
-import { useEffect, useState } from "react"
+import { useState } from "react"
 import { motion, AnimatePresence } from "framer-motion"
 import {
   Search, Building2, TrendingUp, CreditCard, ShieldCheck,
@@ -17,12 +17,9 @@ import {
   formatRWF,
   creditScoreLabel,
   creditScoreColor,
-  estimateAnnualTaxPaid,
-  estimateBusinessAgeYears,
   BusinessLookup,
   EligibilityResult,
 } from "@/lib/loanEligibility"
-import { getBankCondition, PARTNER_BANKS } from "@/lib/bankConditions"
 
 // ─── Helpers ──────────────────────────────────────────────────────────────────
 
@@ -74,15 +71,10 @@ export default function EligibilityPage() {
   const [result, setResult] = useState<{ lookup: BusinessLookup; eligibility: EligibilityResult } | null>(null)
   const [notFound, setNotFound] = useState(false)
   const [searched, setSearched] = useState(false)
-  const [selectedBank, setSelectedBank] = useState("")
-
-  useEffect(() => {
-    setSelectedBank(localStorage.getItem("reach_selected_bank") || "")
-  }, [])
 
   function handleSearch(id?: string) {
     const searchId = id ?? query
-    if (!searchId.trim() || !selectedBank) return
+    if (!searchId.trim()) return
     const lookup = lookupBusiness(searchId)
     setSearched(true)
     if (!lookup) {
@@ -91,8 +83,7 @@ export default function EligibilityPage() {
       return
     }
     setNotFound(false)
-    localStorage.setItem("reach_selected_bank", selectedBank)
-    const eligibility = computeEligibility(lookup, getBankCondition(selectedBank))
+    const eligibility = computeEligibility(lookup)
     setResult({ lookup, eligibility })
     if (id) setQuery(id)
   }
@@ -132,7 +123,8 @@ export default function EligibilityPage() {
             </div>
             <h1 className="text-3xl font-bold text-slate-900">Loan Eligibility Dashboard</h1>
             <p className="text-slate-500 mt-1 max-w-2xl">
-              Choose a partner bank first, then enter a Business TIN / ID so that bank&apos;s conditions are applied to verified RDB, RRA, and CRB records.
+              Enter a Business TIN / ID to cross-reference RDB, RRA, and CRB records and compute real-time loan
+              eligibility.
             </p>
           </motion.div>
 
@@ -141,19 +133,8 @@ export default function EligibilityPage() {
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.5, delay: 0.1 }}
-            className="mt-6 flex flex-col sm:flex-row gap-3 max-w-3xl"
+            className="mt-6 flex flex-col sm:flex-row gap-3 max-w-2xl"
           >
-            <select
-              value={selectedBank}
-              onChange={(e) => setSelectedBank(e.target.value)}
-              className="h-12 rounded-xl border border-slate-200 bg-white px-4 text-sm font-semibold text-slate-800 focus:outline-none focus:ring-2 focus:ring-emerald-500"
-              required
-            >
-              <option value="">Choose bank first</option>
-              {PARTNER_BANKS.map((bank) => (
-                <option key={bank} value={bank}>{bank}</option>
-              ))}
-            </select>
             <div className="relative flex-1">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-400" />
               <Input
@@ -168,7 +149,6 @@ export default function EligibilityPage() {
             <Button
               id="check-eligibility-btn"
               onClick={() => handleSearch()}
-              disabled={!selectedBank}
               className="h-12 px-6 bg-brand-blue text-white hover:bg-brand-darkblue font-semibold"
             >
               Check Eligibility
@@ -241,16 +221,7 @@ export default function EligibilityPage() {
                         {eligibility.status === "Conditional" && "Loan may be granted with additional requirements."}
                         {eligibility.status === "Rejected" && "This business does not qualify at this time."}
                       </span>
-                      <span className="inline-flex items-center rounded-full bg-white/80 border border-slate-200 px-3 py-1 text-sm font-bold text-slate-800">
-                        REACH Score: {eligibility.riskScore}/100
-                      </span>
-                      <span className="inline-flex items-center rounded-full bg-white/80 border border-slate-200 px-3 py-1 text-sm font-bold text-slate-800">
-                        Bank: {selectedBank}
-                      </span>
                     </div>
-                    <p className="text-xs text-slate-500">
-                      {selectedBank} conditions: {getBankCondition(selectedBank).interestRate}% interest, minimum income {formatRWF(getBankCondition(selectedBank).minMonthlyIncome)}, minimum annual tax {formatRWF(getBankCondition(selectedBank).minAnnualTaxPaid)}.
-                    </p>
                     <ul className="mt-2 space-y-1">
                       {eligibility.reasons.map((r, i) => (
                         <li key={i} className="flex items-start gap-2 text-sm text-slate-600">
@@ -359,8 +330,6 @@ export default function EligibilityPage() {
                         <p className="font-bold text-slate-800">{formatRWF(lookup.rra.Annual_Income)}</p>
                       </div>
                       <InfoRow label="Monthly Income" value={formatRWF(lookup.rra.Monthly_Income)} />
-                      <InfoRow label="Annual Tax Paid" value={formatRWF(estimateAnnualTaxPaid(lookup.rra.Annual_Income, lookup.rra.Tax_Compliance_Status))} />
-                      <InfoRow label="Business Age" value={`${estimateBusinessAgeYears(lookup.rdb.Business_ID)} years`} />
                       <InfoRow label="Tax Category" value={<StatusBadge status={lookup.rra.Tax_Category} />} />
                       <InfoRow label="Tax Compliance" value={<StatusBadge status={lookup.rra.Tax_Compliance_Status} />} />
                       <InfoRow
@@ -436,7 +405,7 @@ export default function EligibilityPage() {
               >
                 {[
                   { label: "Annual Revenue", value: formatRWF(lookup.rra.Annual_Income), icon: <Banknote className="w-4 h-4" />, color: "text-emerald-700 bg-emerald-50" },
-                  { label: "REACH Score", value: `${eligibility.riskScore}/100`, icon: <BarChart3 className="w-4 h-4" />, color: "text-violet-700 bg-violet-50" },
+                  { label: "Credit Score", value: lookup.crb ? lookup.crb.Credit_Score : "N/A", icon: <BarChart3 className="w-4 h-4" />, color: "text-violet-700 bg-violet-50" },
                   { label: "Loan Status", value: lookup.crb ? lookup.crb.Loan_Status : "No Record", icon: <CreditCard className="w-4 h-4" />, color: "text-emerald-700 bg-emerald-50" },
                   { label: "Tax Status", value: lookup.rra.Tax_Compliance_Status, icon: <ShieldCheck className="w-4 h-4" />, color: lookup.rra.Tax_Compliance_Status === "Compliant" ? "text-emerald-700 bg-emerald-50" : "text-amber-700 bg-amber-50" },
                 ].map((stat) => (
