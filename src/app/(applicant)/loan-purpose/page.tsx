@@ -11,6 +11,7 @@ import { RadioGroup, RadioGroupItem } from "@/components/ui/radio-group"
 import { Label } from "@/components/ui/label"
 import { Input } from "@/components/ui/input"
 import { lookupBusiness, computeEligibility } from "@/lib/loanEligibility"
+import { getBankCondition, getBankConditions } from "@/lib/bankConditions"
 
 export default function LoanPurpose() {
   const [tin, setTin] = useState<string | null>(null)
@@ -18,15 +19,18 @@ export default function LoanPurpose() {
   const [amount, setAmount] = useState([0])
   const [duration, setDuration] = useState("12")
   const [category, setCategory] = useState("inventory")
+  const [selectedBank, setSelectedBank] = useState("Equity Bank")
   const [isError, setIsError] = useState(false)
 
   useEffect(() => {
     const storedTin = localStorage.getItem("reach_tin")
+    const storedBank = localStorage.getItem("reach_selected_bank") || "Equity Bank"
+    setSelectedBank(storedBank)
     if (storedTin) {
       setTin(storedTin)
       const lookup = lookupBusiness(storedTin)
       if (lookup) {
-        const eligibility = computeEligibility(lookup)
+        const eligibility = computeEligibility(lookup, getBankCondition(storedBank))
         setMaxAmount(eligibility.maxLoanAmount)
         setAmount([Math.min(5000000, eligibility.maxLoanAmount)])
       }
@@ -46,6 +50,7 @@ export default function LoanPurpose() {
   const handleSubmit = () => {
     if (amount[0] > maxAmount || amount[0] <= 0) return
     localStorage.setItem("reach_requested_amount", amount[0].toString())
+    localStorage.setItem("reach_selected_bank", selectedBank)
     window.location.href = `/application-form?tin=${tin}&amount=${amount[0]}`
   }
 
@@ -55,15 +60,36 @@ export default function LoanPurpose() {
     { id: "operations", icon: Briefcase, title: "Operations", description: "Marketing, hiring, rent" },
   ]
 
-  // Mock calculation: 15% annual interest
-  const rate = 0.15
-  const durationInYears = parseInt(duration) / 12
-  const totalRepayment = amount[0] + (amount[0] * rate * durationInYears)
-  const monthlyPayment = totalRepayment / parseInt(duration)
-
   const formatCurrency = (val: number) => {
     return new Intl.NumberFormat('en-RW', { style: 'currency', currency: 'RWF', maximumFractionDigits: 0 }).format(val)
   }
+
+  const banks = getBankConditions().map((condition) => ({
+    name: condition.bankName,
+    rate: condition.interestRate / 100,
+    condition: `Min income ${formatCurrency(condition.minMonthlyIncome)} - min annual tax ${formatCurrency(condition.minAnnualTaxPaid)}`,
+  }))
+  const activeBank = banks.find((bank) => bank.name === selectedBank) ?? banks[0]
+
+  const handleBankChange = (bank: string) => {
+    setSelectedBank(bank)
+    localStorage.setItem("reach_selected_bank", bank)
+    if (!tin) return
+
+    const lookup = lookupBusiness(tin)
+    if (!lookup) return
+
+    const eligibility = computeEligibility(lookup, getBankCondition(bank))
+    setMaxAmount(eligibility.maxLoanAmount)
+    setAmount([Math.min(amount[0], eligibility.maxLoanAmount)])
+    setIsError(amount[0] > eligibility.maxLoanAmount)
+  }
+
+  // Bank-specific estimate. Final pricing is confirmed by the selected lender.
+  const rate = activeBank.rate
+  const durationInYears = parseInt(duration) / 12
+  const totalRepayment = amount[0] + (amount[0] * rate * durationInYears)
+  const monthlyPayment = totalRepayment / parseInt(duration)
 
   return (
     <div className="flex-1 w-full p-4 md:p-8 lg:p-12 mb-20 max-w-6xl mx-auto space-y-8">
@@ -87,6 +113,37 @@ export default function LoanPurpose() {
             <div className="bg-background border-b border-slate-100 p-6">
               <h2 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
                 <span className="flex h-6 w-6 items-center justify-center rounded-full bg-brand-blue text-xs text-white">1</span>
+                Partner Bank
+              </h2>
+            </div>
+            <CardContent className="p-6">
+              <RadioGroup value={selectedBank} onValueChange={handleBankChange} className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {banks.map((bank) => (
+                  <Label
+                    key={bank.name}
+                    htmlFor={`bank-${bank.name}`}
+                    className={`flex cursor-pointer items-start gap-4 rounded-xl border-2 p-5 transition-all ${
+                      selectedBank === bank.name
+                        ? "border-brand-blue bg-brand-lightblue/30 shadow-md shadow-brand-blue/10"
+                        : "border-slate-100 hover:border-slate-300 hover:bg-background"
+                    }`}
+                  >
+                    <RadioGroupItem value={bank.name} id={`bank-${bank.name}`} className="mt-1" />
+                    <span>
+                      <span className="block font-semibold text-slate-900">{bank.name}</span>
+                      <span className="block text-xs text-slate-500">{bank.condition}</span>
+                      <span className="mt-2 block text-xs font-bold text-brand-blue">{Math.round(bank.rate * 1000) / 10}% estimated annual rate</span>
+                    </span>
+                  </Label>
+                ))}
+              </RadioGroup>
+            </CardContent>
+          </Card>
+
+          <Card className="border-slate-200 shadow-sm rounded-2xl overflow-hidden">
+            <div className="bg-background border-b border-slate-100 p-6">
+              <h2 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-300 text-xs text-white">2</span>
                 Loan Amount
               </h2>
             </div>
@@ -144,7 +201,7 @@ export default function LoanPurpose() {
           <Card className="border-slate-200 shadow-sm rounded-2xl overflow-hidden">
             <div className="bg-background border-b border-slate-100 p-6">
               <h2 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-300 text-xs text-white">2</span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-300 text-xs text-white">3</span>
                 Primary Purpose
               </h2>
             </div>
@@ -173,7 +230,7 @@ export default function LoanPurpose() {
           <Card className="border-slate-200 shadow-sm rounded-2xl overflow-hidden">
             <div className="bg-background border-b border-slate-100 p-6">
               <h2 className="text-lg font-semibold text-slate-800 flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-xs text-slate-500">3</span>
+                <span className="flex h-6 w-6 items-center justify-center rounded-full bg-slate-200 text-xs text-slate-500">4</span>
                 Repayment Timeline
               </h2>
             </div>
@@ -216,7 +273,7 @@ export default function LoanPurpose() {
                   <Calculator className="w-48 h-48 -mr-10 -mt-10" />
                 </div>
                 <h3 className="text-xl font-bold flex items-center gap-2">
-                  <Landmark className="w-5 h-5" /> BRD Summary
+                  <Landmark className="w-5 h-5" /> {activeBank.name} Summary
                 </h3>
               </div>
               
@@ -229,6 +286,10 @@ export default function LoanPurpose() {
                 </div>
                 
                 <div className="p-6 space-y-4">
+                  <div className="flex justify-between items-center text-sm">
+                    <span className="text-slate-500">Bank Condition</span>
+                    <span className="max-w-[12rem] text-right font-semibold text-slate-900">{activeBank.condition}</span>
+                  </div>
                   <div className="flex justify-between items-center text-sm">
                     <span className="text-slate-500">Principal</span>
                     <span className="font-semibold text-slate-900">{formatCurrency(amount[0])}</span>
@@ -262,7 +323,7 @@ export default function LoanPurpose() {
             
             <div className="mt-6 text-center text-xs text-slate-500 flex flex-col items-center gap-2">
               <span className="flex items-center gap-1"><CheckCircle2 className="w-3 h-3 text-brand-success" /> Secure 256-bit encryption</span>
-              <p>By submitting, you agree to the REACH terms of service and permit BRD to begin loan processing.</p>
+              <p>By submitting, you agree to the REACH terms of service and permit {activeBank.name} to apply its lending conditions to your verified profile.</p>
             </div>
           </motion.div>
         </div>

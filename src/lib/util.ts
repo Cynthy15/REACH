@@ -1,4 +1,4 @@
-import { OperationType, FirestoreErrorInfo } from '../types/types';
+import { OperationType, FirestoreErrorInfo } from '../types';
 
 export function handleFirestoreError(error: unknown, operationType: OperationType, path: string | null) {
   const errInfo: FirestoreErrorInfo = {
