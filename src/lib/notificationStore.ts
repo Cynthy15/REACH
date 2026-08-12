@@ -11,6 +11,7 @@ export interface SubmittedApplication {
   email: string;
   businessName: string;
   businessTin: string;
+  bankName: string;
   category: string;
   amountRange: string;
   loanPurpose: string;
@@ -38,7 +39,11 @@ const NOTIFICATIONS_KEY = 'reach_approver_notifications';
 export function getSubmittedApplications(): SubmittedApplication[] {
   if (typeof window === 'undefined') return [];
   const raw = localStorage.getItem(APPLICATIONS_KEY);
-  return raw ? JSON.parse(raw) : [];
+  const parsed = raw ? JSON.parse(raw) : [];
+  return parsed.map((app: SubmittedApplication) => ({
+    ...app,
+    bankName: app.bankName || 'Equity Bank',
+  }));
 }
 
 export function addSubmittedApplication(app: Omit<SubmittedApplication, 'id' | 'status' | 'createdAt'>): SubmittedApplication {

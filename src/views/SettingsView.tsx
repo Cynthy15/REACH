@@ -1,4 +1,4 @@
-import React, { useState, useContext } from 'react';
+import React, { useState } from 'react';
 import { 
   User, 
   Settings as SettingsIcon, 
@@ -15,15 +15,15 @@ import {
   ChevronRight
 } from 'lucide-react';
 import { motion } from 'framer-motion';
-import { AuthContext } from '../App';
+import { useAuth } from '../context/AuthContext';
 
 interface SettingsViewProps {
   theme: 'light' | 'dark' | 'system';
-  setTheme: React.Dispatch<React.SetStateAction<'light' | 'dark' | 'system'>>;
+  setTheme: (theme: 'light' | 'dark' | 'system') => void;
 }
 
 export const SettingsView: React.FC<SettingsViewProps> = ({ theme, setTheme }) => {
-  const { profile } = useContext(AuthContext);
+  const { profile } = useAuth();
   const [notifications, setNotifications] = useState({
     email: true,
     push: true,

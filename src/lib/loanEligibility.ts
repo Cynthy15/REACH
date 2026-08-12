@@ -4,6 +4,7 @@
 // ─────────────────────────────────────────────────────────────────────────────
 
 import { rdbData, rraData, crbData, RDBRecord, RRARecord, CRBRecord } from "./mockData";
+import type { BankCondition } from "./bankConditions";
 
 export type EligibilityStatus = "Approved" | "Conditional" | "Rejected";
 
@@ -13,6 +14,7 @@ export interface EligibilityResult {
   maxMonthlyRepayment: number;    // 35% of monthly income
   debtToIncomeRatio: number;      // percentage (0–100)
   loanTermMonths: number;         // assumed 36 months
+  riskScore: number;              // 0-100 internal REACH score
   reasons: string[];
   conditions: string[];
 }
@@ -41,14 +43,41 @@ export function lookupBusiness(businessId: string): BusinessLookup | null {
 const LOAN_TERM_MONTHS = 36;
 const MAX_DEBT_TO_INCOME = 0.35; // 35%
 
-export function computeEligibility(lookup: BusinessLookup): EligibilityResult {
-  const { rra, crb } = lookup;
+function clamp(value: number, min: number, max: number) {
+  return Math.max(min, Math.min(max, value));
+}
+
+export function estimateBusinessAgeYears(businessId: string): number {
+  const numericId = Number(businessId.replace(/\D/g, "").slice(-3)) || 1;
+  return clamp(2027 - (2017 + (numericId % 9)), 1, 10);
+}
+
+export function estimateAnnualTaxPaid(annualIncome: number, complianceStatus: string): number {
+  const complianceFactor = complianceStatus === "Compliant" ? 1 : complianceStatus === "Partial" ? 0.55 : 0.15;
+  return Math.round(annualIncome * 0.03 * complianceFactor);
+}
+
+export function computeEligibility(lookup: BusinessLookup, bankCondition?: BankCondition): EligibilityResult {
+  const { rdb, rra, crb } = lookup;
   const reasons: string[] = [];
   const conditions: string[] = [];
 
   const maxMonthlyRepayment = rra.Monthly_Income * MAX_DEBT_TO_INCOME;
   // Max loan = max monthly repayment × loan term (simple flat calculation)
   const absoluteMaxLoan = maxMonthlyRepayment * LOAN_TERM_MONTHS;
+  const annualTaxPaid = estimateAnnualTaxPaid(rra.Annual_Income, rra.Tax_Compliance_Status);
+  const businessAgeYears = estimateBusinessAgeYears(rdb.Business_ID);
+  const repaymentScore = crb === null ? 8 : crb.Payment_History === "Good" ? 15 : crb.Payment_History === "Average" ? 9 : 3;
+  const debtRiskPenalty = crb?.Loan_Status === "Defaulted" ? 35 : crb?.Loan_Status === "Ongoing" ? 10 : 0;
+  const riskScore = Math.round(clamp(
+    (clamp(rra.Monthly_Income / 10_000_000, 0, 1) * 40) +
+    (clamp(annualTaxPaid / 3_000_000, 0, 1) * 30) +
+    (clamp(businessAgeYears / 10, 0, 1) * 15) +
+    repaymentScore -
+    debtRiskPenalty,
+    0,
+    100
+  ));
 
   // ── Determine base score tier ─────────────────────────────────────────────
   let baseTier: EligibilityStatus;
@@ -106,16 +135,32 @@ export function computeEligibility(lookup: BusinessLookup): EligibilityResult {
   if (baseTier === "Rejected") maxLoanAmount = 0;
 
   // ── Debt-to-income ratio for display (based on proposed max) ─────────────
+  // Friendly reasons for compliant businesses
+  if (rra.Tax_Compliance_Status === "Compliant") {
+    reasons.push("Tax compliance status: Compliant ✓");
+  }
+
+  if (bankCondition) {
+    if (rra.Monthly_Income < bankCondition.minMonthlyIncome) {
+      baseTier = "Rejected";
+      maxLoanAmount = 0;
+      reasons.push(`${bankCondition.bankName} requires at least ${formatRWF(bankCondition.minMonthlyIncome)} monthly income.`);
+    }
+
+    if (annualTaxPaid < bankCondition.minAnnualTaxPaid) {
+      baseTier = "Rejected";
+      maxLoanAmount = 0;
+      reasons.push(`${bankCondition.bankName} requires at least ${formatRWF(bankCondition.minAnnualTaxPaid)} annual tax paid.`);
+    }
+
+    conditions.push(`${bankCondition.bankName} interest rate: ${bankCondition.interestRate}% per year.`);
+  }
+
   const proposedMonthlyRepayment = maxLoanAmount / LOAN_TERM_MONTHS;
   const dti =
     rra.Monthly_Income > 0
       ? (proposedMonthlyRepayment / rra.Monthly_Income) * 100
       : 0;
-
-  // Friendly reasons for compliant businesses
-  if (rra.Tax_Compliance_Status === "Compliant") {
-    reasons.push("Tax compliance status: Compliant ✓");
-  }
 
   return {
     status: baseTier,
@@ -123,6 +168,7 @@ export function computeEligibility(lookup: BusinessLookup): EligibilityResult {
     maxMonthlyRepayment,
     debtToIncomeRatio: Math.min(dti, 100),
     loanTermMonths: LOAN_TERM_MONTHS,
+    riskScore,
     reasons,
     conditions,
   };
